@@ -1,6 +1,6 @@
-using MonoMod.ModInterop;
-
 using GodSeekerPlus.ModInterop;
+
+using MonoMod.ModInterop;
 
 namespace GodSeekerPlus;
 

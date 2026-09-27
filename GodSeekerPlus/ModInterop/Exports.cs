@@ -1,7 +1,7 @@
-using MonoMod.ModInterop;
-
 using GodSeekerPlus.Modules.BossChallenge;
 using GodSeekerPlus.Modules.QoL;
+
+using MonoMod.ModInterop;
 
 namespace GodSeekerPlus.ModInterop;
 

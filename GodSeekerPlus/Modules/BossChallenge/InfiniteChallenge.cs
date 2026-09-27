@@ -64,7 +64,7 @@ public sealed class InfiniteChallenge : Module {
 
 			info.SceneName = currentSceneName;
 			info.EntryGateName = "door_dreamEnter";
-			
+
 			_ = GlobalCoroutineExecutor.Start(SetAudio(restartFightAndMusic));
 		}
 

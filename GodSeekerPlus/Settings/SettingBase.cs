@@ -42,7 +42,7 @@ public abstract class SettingBase<TAttr> where TAttr : Attribute {
 			fields.Values.Flatten().ForEach(
 				pair => pair.Value.setter.Invoke(values![pair.Key]!)
 			);
-		
+
 		Write(boolFields, booleans!);
 		Write(intFields, integers!);
 		Write(floatFields, floats!);

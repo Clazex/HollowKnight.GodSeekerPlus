@@ -32,7 +32,7 @@ internal sealed class InspectHelper : Module {
 
 		public static Dict Dict => L11nUtil.dict;
 
-		void Awake() => test = new();
+		private void Awake() => test = new();
 
 		public static string Localize(string key) => L11nUtil.Localize(key);
 

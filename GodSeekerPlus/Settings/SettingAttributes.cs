@@ -42,7 +42,7 @@ internal sealed class IntOptionAttribute : OptionAttribute {
 		}
 
 		options.Add(stop);
-		Options = [..options];
+		Options = [.. options];
 	}
 
 	internal IntOptionAttribute(int start, int stop, OptionType type) {
@@ -68,7 +68,7 @@ internal sealed class FloatOptionAttribute : OptionAttribute {
 		}
 
 		options.Add(stop);
-		Options = [..options];
+		Options = [.. options];
 	}
 
 	internal FloatOptionAttribute(float start, float stop, OptionType type) {
