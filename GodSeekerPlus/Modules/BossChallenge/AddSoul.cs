@@ -20,6 +20,10 @@ public sealed class AddSoul : Module {
 			yield break;
 		}
 
+		Add();
+	}
+
+	internal static void Add() {
 		Ref.HC.AddMPCharge(soulAmount);
 
 		_ = Ref.HC.StartCoroutine(UpdateHUD());

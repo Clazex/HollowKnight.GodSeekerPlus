@@ -275,37 +275,64 @@ public sealed class SegmentedP5 : Module {
 			return;
 		}
 
+		// The skip logic affects only BSC,
+		// FSM transition happens by a fixed room name.
+		// We want to change that accordingly.
+		// Tricks BSC into finding the first room by setting index to -1.
 		BossSequenceControllerR.bossIndex = -1;
 		BossSequenceControllerR.IncrementBossIndex();
-
 		int firstSceneIndex = BossSequenceController.BossIndex;
 		segP5!.GetComponent<BossSequenceDoor>()
 			.challengeFSM.GetVariable<FsmString>("To Scene")
 			.Value = sequence.GetSceneAt(firstSceneIndex);
 
 		if (firstSceneIndex != 0) {
-			BossSceneController.SetupEventDelegate oldSetupEvent = BossSceneController.SetupEvent;
-			BossSceneController.SetupEvent = self => {
-				oldSetupEvent(self);
-
+			ConfigureBSCAfterSetup(() => {
+				// This gets invoked in BSC for room #0.
+				// Hence invoke here manually if we don't start there.
 				BossSequenceController.ApplyBindings();
 
-				if (ModuleManager.IsModuleLoaded<ActivateFury>()) {
-					BossSceneController.SetupEventDelegate oldSetupEvent = BossSceneController.SetupEvent;
-					BossSceneController.SetupEvent = self => {
-						oldSetupEvent(self);
+				// The following functionalities from 3 other modules are
+				// to simulate a mid-run status.
+				// We don't bother to do that in room #0 as well, since that
+				// can't happen in a real run.
 
-						ActivateFury.Activate();
-					};
+				if (ModuleManager.IsModuleLoaded<AddSoul>()) {
+					AddSoul.Add();
+				}
+
+				if (ModuleManager.IsModuleLoaded<ActivateFury>()) {
+					// Fury in GG_Spa doesn't make sense, do actual work in
+					// next room instead.
+					ConfigureBSCAfterSetup(ActivateFury.Activate);
 				}
 
 				if (ModuleManager.IsModuleLoaded<AddLifeblood>()) {
 					AddLifeblood.Add();
 				}
-			};
+			});
 		}
 
 		LogDebug("Starting segmented P5 sequence");
+	}
+
+	/// <summary>
+	/// Add a callback to be run after next <see cref="BossSceneController.SetupEvent"/>,
+	/// i. e. entry of next boss room.
+	///
+	/// The caller should ensure there is indeed a "next boss room" for the
+	/// callback to be called at a reasonable time.
+	///
+	/// The original setup event together with the callback becomes the new
+	/// setup event.
+	/// </summary>
+	/// <param name="action">callback</param>
+	private static void ConfigureBSCAfterSetup(Action action) {
+		BossSceneController.SetupEventDelegate oldSetupEvent = BossSceneController.SetupEvent;
+		BossSceneController.SetupEvent = (self) => {
+			oldSetupEvent(self);
+			action.Invoke();
+		};
 	}
 
 	private static bool SkipNotSelectedScenes(On.BossSequence.orig_CanLoad orig, BossSequence self, int index) {
