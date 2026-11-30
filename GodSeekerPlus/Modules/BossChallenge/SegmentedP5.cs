@@ -17,7 +17,10 @@ public sealed class SegmentedP5 : Module {
 	];
 
 	[LocalSetting]
-	public static int selectedP5Segment = 0;
+	public static int selectedP5StartSegment = 0;
+
+	[LocalSetting]
+	public static int selectedP5EndSegment = selectedP5StartSegment;
 
 	public override bool DefaultEnabled => true;
 
@@ -27,20 +30,30 @@ public sealed class SegmentedP5 : Module {
 		new("GG_Radiance", "Boss Control", "Absolute Radiance"),
 		go => go.LocateMyFSM("Control")
 			.GetAction<SetStaticVariable>("Ending Scene", 1)
-			.setValue.boolValue = !running
+			.setValue.boolValue = !IsRunning
 	);
 
 	private static BossSequence? sequence = null;
 
 	private static bool doorOnline = false;
-	private static bool running = false;
 	private static GameObject? segP5 = null;
 
-	private static GameObject? selectBtn;
-	private static Text? selectBtnText;
+	private static GameObject? btnSelectionMode;
+	private static GameObject? btnSegmentSingle;
+	private static GameObject? btnSegmentStart;
+	private static GameObject? btnSegmentEnd;
 
-	private static string CurrentSegmentName =>
-		$"SegmentedP5/Segment/{selectedP5Segment}".Localize();
+	private static bool linkedSelection = true;
+
+	internal static bool IsRunning { get; private set; } = false;
+
+	private static string SegmentStartName =>
+		$"SegmentedP5/Segment/{selectedP5StartSegment}/Start".Localize();
+
+	private static string SegmentEndName =>
+		$"SegmentedP5/Segment/{selectedP5EndSegment}/End".Localize();
+
+	private static string SegmentSingleName => $"{SegmentStartName} - {SegmentEndName}";
 
 
 	private protected override void Load() {
@@ -56,7 +69,7 @@ public sealed class SegmentedP5 : Module {
 		if (doorOnline) {
 			doorOnline = false;
 			UObject.Destroy(segP5);
-		} else if (running) {
+		} else if (IsRunning) {
 			_ = Ref.HC.StartCoroutine(Quit());
 		}
 
@@ -75,8 +88,8 @@ public sealed class SegmentedP5 : Module {
 	private static void SetupScene(On.GameManager.orig_BeginScene orig, GameManager self) {
 		orig(self);
 
-		if (running && !BossSceneController.IsBossScene) {
-			running = false;
+		if (IsRunning && !BossSceneController.IsBossScene) {
+			IsRunning = false;
 			LogDebug("Segmented P5 sequence finished");
 		}
 
@@ -156,31 +169,42 @@ public sealed class SegmentedP5 : Module {
 		orig(self, door);
 
 		if (door.gameObject != segP5) {
-			// Not Segmented P5
-			if (selectBtn != null) {
-				// Restore navigation
-				MenuButton oldSelectBtn = selectBtn.GetComponent<MenuButton>();
-				Navigation oldNav = oldSelectBtn.navigation;
+			// The UI is shared among all doors.
+			// Only keep our modifications while the segmented door is shown.
+			if (btnSelectionMode != null) {
+				// The selection buttons remember the navigation links they replaced.
+				if ((btnSegmentSingle ?? btnSegmentStart) is GameObject selectionButton
+					&& self.gameObject.Child("Panel", "BeginButton") is GameObject beginBtnObj
+					&& selectionButton.GetComponent<MenuButton>().navigation.selectOnDown is MenuButton prevNailButton
+				) {
+					MenuButton beginButton = beginBtnObj.GetComponent<MenuButton>();
+					beginButton.navigation = beginButton.navigation with {
+						selectOnDown = prevNailButton
+					};
+					prevNailButton.navigation = prevNailButton.navigation with {
+						selectOnUp = beginButton
+					};
+				}
 
-				var oldBeginBtn = oldNav.selectOnUp as MenuButton;
-				var oldNailBtn = oldNav.selectOnDown as MenuButton;
-
-				oldBeginBtn!.navigation = oldBeginBtn.navigation with {
-					selectOnDown = oldNailBtn
-				};
-				oldNailBtn!.navigation = oldNailBtn.navigation with {
-					selectOnUp = oldBeginBtn
-				};
-
-				UObject.Destroy(selectBtn);
+				UObject.Destroy(btnSelectionMode);
+				btnSelectionMode = null;
+				DestroySelectionButtons();
 			}
 
 			return;
 		}
 
-		self.descriptionText.text = "SegmentedP5/SelectSegment".Localize();
+		selectedP5StartSegment = Mathf.Clamp(selectedP5StartSegment, 0, segments.Length - 1);
+		selectedP5EndSegment = Mathf.Clamp(selectedP5EndSegment, selectedP5StartSegment, segments.Length - 1);
 
-		if (selectBtn != null) {
+		// If the stored values are equal, defaults to linked, else defaults to separated.
+		linkedSelection = selectedP5StartSegment == selectedP5EndSegment;
+
+		// The description is hidden, its place will be taken by the selection mode button.
+		self.descriptionText.text = string.Empty;
+		self.titleTextSuper.text = "SegmentedP5/TitleText".Localize();
+
+		if (btnSelectionMode != null) {
 			// Created last time
 			return;
 		}
@@ -189,70 +213,186 @@ public sealed class SegmentedP5 : Module {
 			return;
 		}
 
-		selectBtn = UObject.Instantiate(
-			beginBtn, new(0, 2.075f, 0),
-			Quaternion.identity, beginBtn.transform.parent
-		);
-		selectBtn.name = "SelectSegment";
-		selectBtn.transform.SetSiblingIndex(6);
-		selectBtn.GetComponent<RectTransform>().sizeDelta = new(440, 60);
+		Transform parent = beginBtn.transform.parent;
 
-		GameObject? selectBtnTextGo = selectBtn.Child("Text");
-		if (selectBtnTextGo != null && selectBtnTextGo.TryGetComponent<Text>(out Text? text)) {
-			selectBtnText = text;
-			UObject.Destroy(text.GetComponent<AutoLocalizeTextUI>());
-
-			text.fontSize = 28;
-			text.font = Modding.Menu.MenuResources.Perpetua;
-			text.horizontalOverflow = HorizontalWrapMode.Overflow;
-			text.text = CurrentSegmentName;
+		MenuButton beginMenuBtn = beginBtn.GetComponent<MenuButton>();
+		MenuButton? nailMenuBtn = beginMenuBtn.navigation.selectOnDown as MenuButton;
+		if (nailMenuBtn == null) {
+			return;
 		}
 
-		#region Setup UI event
+		// The selection mode button sits above the begin button,
+		// created just like the original segment selector.
+		btnSelectionMode = CloneButton(
+			beginBtn, parent, "SelectionMode",
+			new Vector3(0, 2.795f, 0)
+		);
 
-		EventTrigger eventTrigger = selectBtn.GetComponent<EventTrigger>();
+		MenuButton toggleMenuBtn = PrepareMenuButton(btnSelectionMode, (_) => {
+			linkedSelection = !linkedSelection;
+			RefreshSelectionUI(beginBtn, parent, beginMenuBtn, nailMenuBtn);
+		});
+
+		RefreshSelectionUI(beginBtn, parent, beginMenuBtn, nailMenuBtn);
+
+		LogDebug("Segmented P5 UI setup finished");
+	}
+
+	private static GameObject CloneButton(
+		GameObject template,
+		Transform parent,
+		string name,
+		Vector3 position,
+		float width = 440f,
+		float offsetLocalX = 0f
+	) {
+		GameObject button = UObject.Instantiate(
+			template, position, Quaternion.identity, parent
+		);
+		button.name = name;
+
+		RectTransform rect = button.GetComponent<RectTransform>();
+		rect.sizeDelta = new(width, 60);
+		rect.localPosition += new Vector3(offsetLocalX, 0, 0);
+
+		return button;
+	}
+
+	private static MenuButton PrepareMenuButton(GameObject button, Action<MenuButton> action) {
+		EventTrigger eventTrigger = button.GetComponent<EventTrigger>();
 		eventTrigger.triggers = [
 			eventTrigger.triggers[1]
 		];
 
-		MenuButton selectMenuBtn = selectBtn.GetComponent<MenuButton>();
-		selectMenuBtn.buttonType = MenuButton.MenuButtonType.CustomSubmit;
-		selectMenuBtn.proceed = false;
-		selectMenuBtn.submitAction = btn => {
-			if (selectBtn == null) {
-				return;
-			}
+		MenuButton menuButton = button.GetComponent<MenuButton>();
+		menuButton.buttonType = MenuButton.MenuButtonType.CustomSubmit;
+		menuButton.proceed = false;
+		menuButton.submitAction = _ => action(menuButton);
 
-			IncreamentP5SegmentSelection();
+		GameObject? textObj = button.Child("Text");
+		if (textObj != null) {
+			UObject.Destroy(textObj.GetComponent<AutoLocalizeTextUI>());
+		}
 
-			if (selectBtnText != null) {
-				selectBtnText.text = CurrentSegmentName;
-			}
-		};
+		return menuButton;
+	}
 
-		#endregion
+	private static void ApplyButtonText(GameObject button, string name, int fontSize = 28) {
+		GameObject? textGo = button.Child("Text");
+		if (textGo == null || !textGo.TryGetComponent<Text>(out Text? text)) {
+			return;
+		}
 
-		#region Setup navigation
+		if (text.GetComponent<AutoLocalizeTextUI>() is AutoLocalizeTextUI localizer) {
+			UObject.Destroy(localizer);
+		}
 
-		MenuButton beginMenuBtn = beginBtn.GetComponent<MenuButton>();
-		var nailBtn = beginMenuBtn.navigation.selectOnDown as MenuButton;
+		text.fontSize = fontSize;
+		text.font = Modding.Menu.MenuResources.Perpetua;
+		text.horizontalOverflow = HorizontalWrapMode.Overflow;
+		text.text = name;
+	}
 
-		beginMenuBtn.navigation = beginMenuBtn.navigation with {
-			selectOnDown = selectMenuBtn
-		};
+	private static void DestroySelectionButtons() {
+		UObject.Destroy(btnSegmentSingle);
+		UObject.Destroy(btnSegmentStart);
+		UObject.Destroy(btnSegmentEnd);
 
-		nailBtn!.navigation = nailBtn.navigation with {
-			selectOnUp = selectMenuBtn
-		};
+		btnSegmentSingle = null;
+		btnSegmentStart = null;
+		btnSegmentEnd = null;
+	}
 
-		selectMenuBtn.navigation = selectMenuBtn.navigation with {
+	private static void RefreshSelectionUI(
+		GameObject template,
+		Transform parent,
+		MenuButton beginMenuBtn,
+		MenuButton nailMenuBtn
+	) {
+		DestroySelectionButtons();
+
+		MenuButton toggleMenuBtn = btnSelectionMode!.GetComponent<MenuButton>();
+		MenuButton firstMenuBtn;
+
+		if (linkedSelection) {
+			// Linked selection uses one button to select both start and end.
+			selectedP5EndSegment = selectedP5StartSegment;
+
+			btnSegmentSingle = CloneButton(
+				template, parent, "SelectSegment", new(0, 2.075f, 0)
+			);
+			ApplyButtonText(btnSegmentSingle, SegmentSingleName);
+
+			firstMenuBtn = PrepareMenuButton(btnSegmentSingle, (firstMenuBtn) => {
+				selectedP5StartSegment = (selectedP5StartSegment + 1) % segments.Length;
+				selectedP5EndSegment = selectedP5StartSegment;
+
+				ApplyButtonText(firstMenuBtn.gameObject, SegmentSingleName);
+			});
+
+			firstMenuBtn.navigation = firstMenuBtn.navigation with {
+				mode = Navigation.Mode.Explicit,
+				selectOnUp = toggleMenuBtn,
+				selectOnDown = nailMenuBtn
+			};
+		} else {
+			// Independent selection splits into two buttons.
+
+			btnSegmentStart = CloneButton(
+				template, parent, "SelectSegmentStart", new(0, 2.075f, 0),
+				215, -112.5f
+			);
+			ApplyButtonText(btnSegmentStart, SegmentStartName, 24);
+			MenuButton startMenuBtn = PrepareMenuButton(btnSegmentStart, (startMenuBtn) => {
+				selectedP5StartSegment = selectedP5StartSegment < selectedP5EndSegment
+					? selectedP5StartSegment + 1
+					: 0;
+
+				ApplyButtonText(startMenuBtn.gameObject, SegmentStartName, 24);
+			});
+
+			btnSegmentEnd = CloneButton(
+				template, parent, "SelectSegmentEnd", new(0, 2.075f, 0),
+				215, 112.5f
+			);
+			ApplyButtonText(btnSegmentEnd, SegmentEndName, 24);
+			MenuButton endMenuBtn = PrepareMenuButton(btnSegmentEnd, (endMenuBtn) => {
+				selectedP5EndSegment = selectedP5EndSegment < segments.Length - 1
+					? selectedP5EndSegment + 1
+					: selectedP5StartSegment;
+
+				ApplyButtonText(endMenuBtn.gameObject, SegmentEndName, 24);
+			});
+
+			Navigation segmentNavigation = startMenuBtn.navigation with {
+				mode = Navigation.Mode.Explicit,
+				selectOnUp = toggleMenuBtn,
+				selectOnDown = nailMenuBtn,
+				selectOnLeft = startMenuBtn,
+				selectOnRight = endMenuBtn
+			};
+			startMenuBtn.navigation = segmentNavigation;
+			endMenuBtn.navigation = segmentNavigation;
+
+			firstMenuBtn = startMenuBtn;
+		}
+
+		toggleMenuBtn.navigation = toggleMenuBtn.navigation with {
+			mode = Navigation.Mode.Explicit,
 			selectOnUp = beginMenuBtn,
-			selectOnDown = nailBtn
+			selectOnDown = firstMenuBtn
+		};
+		beginMenuBtn.navigation = beginMenuBtn.navigation with {
+			selectOnDown = toggleMenuBtn
+		};
+		nailMenuBtn.navigation = nailMenuBtn.navigation with {
+			selectOnUp = firstMenuBtn
 		};
 
-		#endregion
-
-		LogDebug("Segmented P5 UI setup finished");
+		ApplyButtonText(
+			btnSelectionMode!,
+			$"SegmentedP5/Selection/{(linkedSelection ? "Linked" : "Separated")}".Localize()
+		);
 	}
 
 
@@ -265,7 +405,7 @@ public sealed class SegmentedP5 : Module {
 		orig(sequence, bindings, playerData);
 
 		if (playerData == dummySeqPD) {
-			running = true;
+			IsRunning = true;
 			sequence.achievementKey = "";
 		} else {
 			if (sequence.name == "Boss Sequence Tier 5") {
@@ -336,8 +476,9 @@ public sealed class SegmentedP5 : Module {
 	}
 
 	private static bool SkipNotSelectedScenes(On.BossSequence.orig_CanLoad orig, BossSequence self, int index) {
-		(int start, int end) = segments[selectedP5Segment];
-		return (!running || (index >= start && index <= end)) && orig(self, index);
+		int start = segments[selectedP5StartSegment].start;
+		int end = segments[selectedP5EndSegment].end;
+		return (!IsRunning || (index >= start && index <= end)) && orig(self, index);
 	}
 
 	private static object GetVarHook(Type type, string name, object value) => name == dummySeqPD
@@ -348,7 +489,7 @@ public sealed class SegmentedP5 : Module {
 		: value;
 
 	private static IEnumerator Quit() {
-		running = false;
+		IsRunning = false;
 
 		yield return new WaitWhile(() => Ref.GM.gameState == GameState.PAUSED);
 
@@ -358,11 +499,4 @@ public sealed class SegmentedP5 : Module {
 	}
 
 
-	private static void IncreamentP5SegmentSelection() {
-		selectedP5Segment++;
-
-		if (selectedP5Segment >= segments.Length) {
-			selectedP5Segment = 0;
-		}
-	}
 }
