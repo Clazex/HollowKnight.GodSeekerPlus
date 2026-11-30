@@ -36,6 +36,7 @@ Compatible with `Hollow Knight` 1.5. Requires library `Satchel` and `Osmi`.
   + **Transition Death**: Prevent from continuing pantheon challenges after death upon scene transitions.
 
 - **Cosmetic**:
+  + **Lights Always On**: Make statue light beams in Hall of Gods always on.
   + **More Pantheon Caps**: Enable the unused no hit cap for Pantheons 1 to 4, and add a new special effect for all pantheons indicating completed once no hit with all bindings.
   + **Mute Crowd**: Remove Godseeker crowd's audio.
   + **No Defender's Crest Effect**: Remove Defender's Crest's trail effect, optionally including clouds.
