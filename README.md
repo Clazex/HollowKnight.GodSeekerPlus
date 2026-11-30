@@ -41,7 +41,7 @@ Compatible with `Hollow Knight` 1.5. Requires library `Satchel` and `Osmi`.
   + **No Defender's Crest Effect**: Remove Defender's Crest's trail effect, optionally including clouds.
   + **No Fury Effect**: Remove the red effect around the screen when the Fury of Fallen is activated.
   + **No Low Health Effect**: Remove all low health related effects.
-  + **Use Own Music (WIP)**: Let bosses in pantheons use their own music as in Hall of Gods. (WIP, P1 only)
+  + **Use Own Music**: Let bosses in pantheons use their own music as in Hall of Gods.
 
 - **Godseeker Mode**: (Only take effects when in Godseeker mode)
   + **Colosseum of Fools**: Add a statue to the left of the God Tamer statue as an entrance to Colosseum of Fools. All trials are unlocked and give no reward. Death or dream warping inside leads back to the statue. Soul will be refilled infinitely in the entrace room. Other rooms are not accessible.
