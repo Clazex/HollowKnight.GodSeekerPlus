@@ -135,7 +135,7 @@ public abstract class SettingBase<TAttr> where TAttr : Attribute {
 					),
 					OptionType.Slider => new CustomSlider(
 						$"Settings/{name}".Localize(),
-						(val) => setter((int) val),
+						(val) => setter(val),
 						() => getter(),
 						attr.Options.First(),
 						attr.Options.Last(),
