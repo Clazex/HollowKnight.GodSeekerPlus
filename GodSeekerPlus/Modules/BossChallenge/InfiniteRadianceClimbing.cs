@@ -129,7 +129,7 @@ public sealed class InfiniteRadianceClimbing : Module {
 		Ref.HC.SetHazardRespawn(Ref.HC.transform.position, true);
 		flasher.FlashingSuperDash();
 
-		yield return new WaitUntil(() => pitCtrl!.transform.position.y == 30f);
+		yield return new WaitWhile(() => pitCtrl!.transform.position.y < 30f);
 
 		// Reset hazard respawns and pit raiser
 		bossCtrl!
