@@ -35,6 +35,10 @@ internal sealed class IntOptionAttribute : OptionAttribute {
 	internal OptionType Type { get; private init; } = OptionType.Option;
 
 	internal IntOptionAttribute(int start, int stop, int step = 1) {
+		if (step <= 0) {
+			throw new ArgumentOutOfRangeException(nameof(step), step, "Step should be positive");
+		}
+
 		List<int> options = [];
 
 		for (int i = start; i < stop; i += step) {
