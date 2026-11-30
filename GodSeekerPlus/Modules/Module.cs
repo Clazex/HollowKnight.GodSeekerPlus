@@ -39,6 +39,10 @@ public abstract class Module {
 	public bool Enabled {
 		get => enabled || Hidden;
 		internal set {
+			if (Hidden) {
+				return;
+			}
+
 			enabled = Setting.Global.Modules[Name] = value;
 			UpdateStatus();
 		}
