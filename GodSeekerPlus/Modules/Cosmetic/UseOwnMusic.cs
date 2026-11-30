@@ -34,7 +34,7 @@ public sealed class UseOwnMusic : Module {
 		new(new("GG_Ghost_Xero", "_SceneManager"), ModifyFSM),
 		new(new("GG_Crystal_Guardian", "_SceneManager"), ModifyGGMusicControl),
 		new(new("GG_Soul_Master", "_SceneManager"), ModifyFSM),
-		new(new("GG_Soul_Master", "Mage Lord Phase2"), ModifyMageLord2),
+		new(new("GG_Soul_Master", "Mage Lord Phase2"), ModifyMageLordP2),
 		new(new("GG_Oblobbles", "_SceneManager"), ModifyFSM),
 		new(new("GG_Mantis_Lords", "_SceneManager"), ModifyFSM),
 
@@ -71,7 +71,7 @@ public sealed class UseOwnMusic : Module {
 		new(new("GG_Ghost_Markoth", "_SceneManager"), ModifyFSM),
 		new(new("GG_Watcher_Knights", "_SceneManager"), ModifyFSM),
 		new(new("GG_Soul_Tyrant", "_SceneManager"), ModifyFSM),
-		new(new("GG_Soul_Tyrant", "Dream Mage Lord Phase2"), ModifyMageLord2),
+		new(new("GG_Soul_Tyrant", "Dream Mage Lord Phase2"), ModifyMageLordP2),
 		// GG_Hollow_Knight = NoOp,
 
 
@@ -82,11 +82,12 @@ public sealed class UseOwnMusic : Module {
 		new(new("GG_Ghost_Gorb_V", "_SceneManager"), ModifyFSM),
 		new(new("GG_Mage_Knight_V", "_SceneManager"), _ => {
 			StopMusic();
+			// Hard-coded values are from GG_Mage_Knight
 			Ref.GM.AudioManager.ApplyMusicSnapshot(normal.Value, 2.5f, 0.1f);
 		}),
 		new(new("GG_Brooding_Mawlek_V", "Battle Scene"), go => {
 			StopMusic();
-			var fsm = go.LocateMyFSM("Activate Boss");
+			PlayMakerFSM fsm = go.LocateMyFSM("Activate Boss");
 			fsm.ChangeTransition("Call Mawlek", FsmEvent.Finished.Name, "Music Up 2");
 			fsm.GetAction<ApplyMusicCue>("Music", 0).musicCue.Value
 				= fsm.GetAction<ApplyMusicCue>("Music Up 2", 0).musicCue.Value;
@@ -111,7 +112,7 @@ public sealed class UseOwnMusic : Module {
 
 		new(new("GG_Ghost_Markoth_V", "_SceneManager"), ModifyFSM),
 		new(new("GG_Grimm_Nightmare", "Grimm Control"), go => {
-			var fsm = go.LocateMyFSM("Control");
+			PlayMakerFSM fsm = go.LocateMyFSM("Control");
 			fsm.GetAction<ApplyMusicCue>("Pantheon", 0).musicCue.Value
 				= fsm.GetAction<ApplyMusicCue>("Statue", 0).musicCue.Value;
 			fsm.GetAction<TransitionToAudioSnapshot>("Pantheon", 1).snapshot.Value
@@ -139,12 +140,6 @@ public sealed class UseOwnMusic : Module {
 		.LocateMyFSM("FSM")
 		.ChangeTransition("Init", FsmEvent.Finished.Name, "Wait");
 
-	private static void ModifyMageLord2(GameObject go) {
-		var fsm = go.LocateMyFSM("Mage Lord 2");
-		fsm.GetAction<ApplyMusicCue>("GG Music", 1).musicCue.Value
-			= fsm.GetAction<ApplyMusicCue>("Music", 2).musicCue.Value;
-	}
-
 	private static void StopMusicAndModifyFSM(GameObject go) {
 		StopMusic();
 		ModifyFSM(go);
@@ -153,5 +148,11 @@ public sealed class UseOwnMusic : Module {
 	private static void StopMusicAndDestroyFSM(GameObject go) {
 		StopMusic();
 		UObject.Destroy(go.LocateMyFSM("FSM"));
+	}
+
+	private static void ModifyMageLordP2(GameObject go) {
+		PlayMakerFSM fsm = go.LocateMyFSM("Mage Lord 2");
+		fsm.GetAction<ApplyMusicCue>("GG Music", 1).musicCue.Value
+			= fsm.GetAction<ApplyMusicCue>("Music", 2).musicCue.Value;
 	}
 }
