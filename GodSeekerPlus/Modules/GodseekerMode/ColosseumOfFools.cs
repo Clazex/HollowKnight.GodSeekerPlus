@@ -91,7 +91,8 @@ public sealed class ColosseumOfFools : Module {
 		// Remove original controller
 		BossStatue statueCtrl = colosseumStatue.GetComponent<BossStatue>();
 		GameObject returnGate = statueCtrl.dreamReturnGate;
-		UObject.DestroyImmediate(statueCtrl);
+		// Disable instead of remove for Lights Always On to detect
+		statueCtrl.enabled = false;
 		returnGate.name = "door_dreamReturnGG_GG_Statue_Colosseum";
 		colosseumStatue.Child("Base", "Plaque")!.DisableChildren();
 
