@@ -57,6 +57,7 @@ Compatible with `Hollow Knight` 1.5. Requires library `Satchel` and `Osmi`.
   + **Eternal Ordeal Platform**: Add a platform at the entrance of the Eternal Ordeal.
   + **Fast Dash**: Remove dash cooldown when in Hall of Gods.
   + **Fast Dream Warp**: Remove dream warping charging time and particles when in boss scenes. Optionally allows skipping preparation time for immediate warping, triggered when up key is pressed not later than dream nail key.
+  + **Fast P5 Entry**: Skip most entry animation of P5.
   + **Fast Super Dash**: Buff Super Dash speed in Hall of Gods. Optionally removes charging, cancellation cooldown and inertia.
   + **Keep Cocoon Lifeblood**: Keep lifeblood from cocoon when benching in the Pantheons.
   + **Memorize Bindings**: Memorize the Bindings selected last time, like difficulties in the Hall of Gods. Recommend using with `Door Default Begin`.
