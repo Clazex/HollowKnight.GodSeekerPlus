@@ -9,6 +9,7 @@ public sealed class NoDefendersCrestEffect : Module {
 	public static EffectType dcrestEffectRemoval = EffectType.TrailOnly;
 
 	private GameObject? cloudPrefab;
+	private GameObject? hatchlingPrefab;
 
 	private protected override void Load() {
 		ModifyParticle(HeroController.UnsafeInstance, true);
@@ -24,6 +25,7 @@ public sealed class NoDefendersCrestEffect : Module {
 
 	private void ModifyParticle(HeroController? hc, bool active) {
 		cloudPrefab = null;
+		hatchlingPrefab = null;
 		CloudMarker.list.ForEach((cm) => cm.UpdateParticle(!active));
 
 		if (hc == null) {
@@ -37,6 +39,13 @@ public sealed class NoDefendersCrestEffect : Module {
 				.GetAction<SpawnObjectFromGlobalPoolOverTime>("Equipped", 0)
 				.gameObject.Value
 			: null;
+
+		hatchlingPrefab = hc.gameObject
+			.Child("Charm Effects")
+			.LocateMyFSM("Hatchling Spawn")
+			.GetAction<SpawnObjectFromGlobalPool>("Respawn", 0)
+			.gameObject
+			.Value;
 	}
 
 	private void ModifyNew(On.HeroController.orig_Start orig, HeroController self) {
@@ -49,7 +58,10 @@ public sealed class NoDefendersCrestEffect : Module {
 
 		if (cloudPrefab != null && prefab == cloudPrefab) {
 			LogDebug("Modifying Dung Cloud");
-			go.GetOrAddComponent<CloudMarker>().UpdateParticle(false);
+			go.Child("Pt Normal")!.GetOrAddComponent<CloudMarker>().UpdateParticle(false);
+		} else if (hatchlingPrefab != null && prefab == hatchlingPrefab) {
+			LogDebug("Modifying Hatchling");
+			go.Child("Dung Smoke")!.GetOrAddComponent<CloudMarker>().UpdateParticle(false);
 		}
 
 		return go;
@@ -67,10 +79,8 @@ public sealed class NoDefendersCrestEffect : Module {
 
 		public void OnDestroy() => list.Remove(this);
 
-		public void UpdateParticle(bool enabled) {
-			GameObject pt = gameObject.Child("Pt Normal")!;
-			pt.GetComponent<ParticleSystemRenderer>().enabled
-				= enabled || dcrestEffectRemoval != EffectType.All;
-		}
+		public void UpdateParticle(bool enabled) =>
+			gameObject.GetComponent<ParticleSystemRenderer>().enabled
+				= enabled || dcrestEffectRemoval == EffectType.TrailOnly;
 	}
 }
