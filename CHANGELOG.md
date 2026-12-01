@@ -1,3 +1,23 @@
+# [v0.26.0](https://github.com/Clazex/HollowKnight.GodSeekerPlus/compare/v0.25.0...v0.26.0) (2026-12-01)
+
+### Bug Fixes
+
+* always do not write hidden enabled module status ([bb816dc](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/bb816dc04077181d7a726fc863642a2fd01ddec3))
+* check attr arguments ([d98148c](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/d98148c84b8845fb2d8b55d3a90b04224b82e7bf))
+* set with float values ([01a91e9](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/01a91e91fd054488ee86dd9be362f9591afc320a))
+* supports lights always on for colosseum statue ([4992086](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/4992086c407227f58a16f42c55c3d65ff55da2db))
+* use float comparison instead of equality ([2507235](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/250723552172b27c567594e2d62fd12aa9c1a238))
+
+### Features
+
+* add soul for segmented p5 ([dc8c6f6](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/dc8c6f6139411556012f0210e8fa07f6b9a6e096))
+* complete use own music ([6a410c4](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/6a410c4a711a421fcb042c44afdec895ba93d027))
+* fast p5 entry ([0962503](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/096250317bdf70da5c25ffc94f6e2704d0af54f6))
+* lights always on ([3214917](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/32149173a8df6f6991393e07a122e4cdd4c51830))
+* remove dung hatchling trail ([b114433](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/b114433f1c39da40e2fef6ec4168cbe790679278))
+* segmented p5 separated selection ([f536616](https://github.com/Clazex/HollowKnight.GodSeekerPlus/commit/f53661672c32adddb6c104dec44f15a3382d4d2e))
+
+
 # [v0.25.0](https://github.com/Clazex/HollowKnight.GodSeekerPlus/compare/v0.24.1...v0.25.0) (2025-05-21)
 
 ### Bug Fixes
